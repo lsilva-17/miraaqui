@@ -99,6 +99,15 @@ input:not([type=color]):not([type=checkbox]),textarea,[contenteditable=true]{cur
 .resize-nw{left:calc(0px - var(--selection-pad) - 13px);top:calc(0px - var(--selection-pad) - 13px)}.resize-ne{left:calc(100% + var(--selection-pad) - 13px);top:calc(0px - var(--selection-pad) - 13px)}.resize-se{left:calc(100% + var(--selection-pad) - 13px);top:calc(100% + var(--selection-pad) - 13px)}.resize-sw{left:calc(0px - var(--selection-pad) - 13px);top:calc(100% + var(--selection-pad) - 13px)}
 .resize-n{left:calc(50% - 13px);top:calc(0px - var(--selection-pad) - 13px)}.resize-s{left:calc(50% - 13px);top:calc(100% + var(--selection-pad) - 13px)}.resize-e{left:calc(100% + var(--selection-pad) - 13px);top:calc(50% - 13px)}.resize-w{left:calc(0px - var(--selection-pad) - 13px);top:calc(50% - 13px)}
 .object .resize-n::after,.object .resize-s::after{inset:10px 6px;border-radius:3px}.object .resize-e::after,.object .resize-w::after{inset:6px 10px;border-radius:3px}
+#objectSelection{position:absolute;left:0;top:0;width:0;height:0;z-index:26;pointer-events:none}
+.selection-overlay{position:absolute;outline:calc(1px * var(--inverse-zoom,1)) solid #4262ff;outline-offset:0;pointer-events:none;--port-distance:calc(38px * var(--inverse-zoom,1))}
+.selection-overlay .resize{position:absolute;width:26px;height:26px;margin:0;padding:0;border:0;background:transparent;border-radius:5px;pointer-events:auto;touch-action:none;transform:translate(-50%,-50%) scale(var(--inverse-zoom,1));transform-origin:center;right:auto;bottom:auto}
+.selection-overlay .resize::after{content:"";position:absolute;inset:8px;background:#fff;border:1.5px solid #89918e;border-radius:50%;box-shadow:0 1px 2px #1e131e12;pointer-events:none}
+.selection-overlay .resize:hover::after,.selection-overlay .resize:focus-visible::after{border-color:#4262ff;background:#edf1ff;box-shadow:0 0 0 3px #4262ff20}.selection-overlay .resize:focus-visible{outline:none}
+.selection-overlay .resize-nw{left:0;top:0}.selection-overlay .resize-ne{left:100%;top:0}.selection-overlay .resize-se{left:100%;top:100%}.selection-overlay .resize-sw{left:0;top:100%}
+.selection-overlay .resize-n{left:50%;top:0}.selection-overlay .resize-s{left:50%;top:100%}.selection-overlay .resize-e{left:100%;top:50%}.selection-overlay .resize-w{left:0;top:50%}
+.selection-overlay .resize-n::after,.selection-overlay .resize-s::after{inset:10px 6px;border-radius:3px}.selection-overlay .resize-e::after,.selection-overlay .resize-w::after{inset:6px 10px;border-radius:3px}
+.selection-overlay.can-connect .connection-handle{visibility:visible;opacity:1;pointer-events:auto}
 #viewport:not(.pan-mode) :is(.resize-e,.resize-w){cursor:ew-resize}#viewport:not(.pan-mode) :is(.resize-n,.resize-s){cursor:ns-resize}
 .object.shape-object.selected::before{inset:calc(-18px * var(--inverse-zoom,1));border-width:calc(18px * var(--inverse-zoom,1))}
 #selectionbar.editing-selection{width:max-content;max-width:calc(100% - 28px);flex-wrap:wrap;justify-content:center;gap:4px;padding:9px 11px;bottom:78px}

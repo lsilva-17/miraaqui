@@ -24,7 +24,7 @@ dialog{border:1px solid #e2e6da;border-radius:18px;padding:30px;box-shadow:0 22p
 #viewport{user-select:none}#viewport [contenteditable=true]{user-select:text}
 @media(max-width:760px){#selectionbar{max-width:calc(100% - 16px);overflow-x:auto}#selectionCount{font-size:9px}}
 
-.object{--selection-pad:calc(12px * var(--inverse-zoom,1));--port-distance:calc(38px * var(--inverse-zoom,1))}
+.object{--selection-pad:0px;--port-distance:calc(38px * var(--inverse-zoom,1))}
 .object.selected{outline:calc(1px * var(--inverse-zoom,1)) solid #4262ff;outline-offset:var(--selection-pad)}
 .object .resize{width:14px;height:14px;right:auto;bottom:auto;border:2px solid #a6aaa8;border-radius:50%;background:#fff;z-index:4;transform:scale(var(--inverse-zoom,1));transform-origin:center}
 .resize-nw{left:calc(0px - var(--selection-pad) - 7px);top:calc(0px - var(--selection-pad) - 7px);cursor:nwse-resize}

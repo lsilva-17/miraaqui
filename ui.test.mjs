@@ -537,3 +537,15 @@ test('Dois cliques de ponteiro abrem o recorte mesmo quando a captura impede o e
  const event=pointer(app,320,280);app.vp.onpointerdown(event);app.vp.onpointerup(event);assert.equal(app.node('created-div').id,undefined);
  app.vp.onpointerdown(event);app.vp.onpointerup(event);assert.equal(app.node('created-div').id,'imageCropBar');assert.equal(app.node('#selectionbar').hidden,true);app.finishImageCrop(true);assert.equal(app.requests.filter(r=>r.url.endsWith('/objects')).length,0);
 });
+
+test('Seleção usa uma camada própria com dimensões exatas e redimensiona o objeto de trás sem reordenar',async()=>{
+ const app=await ui(),source={...sticky(),type:'frame',w:600,h:360,z:-5,frameStyle:{...properties.DEFAULT_FRAME_STYLE}},front={...sticky(),id:'front',x:650,y:180,z:8};app.state.objects.set('source',source);app.state.objects.set('front',front);app.selectObjects(['source']);
+ const overlay=app.node('#objectSelection');assert.equal(overlay.hidden,false);assert.match(overlay.innerHTML,/left:100px;top:100px;width:600px;height:360px/);assert.match(overlay.innerHTML,/data-id="source"/);assert.equal((overlay.innerHTML.match(/class="resize /g)||[]).length,8);assert.equal((overlay.innerHTML.match(/class="connection-handle /g)||[]).length,4);
+ const handle={dataset:{corner:'e'}},target={closest:s=>s==='[data-id]'?{dataset:{id:'source'}}:s==='.resize'?handle:null};app.vp.onpointerdown({...pointer(app,1500,450),target});app.vp.onpointermove({...pointer(app,1580,450),target});app.vp.onpointerup({...pointer(app,1580,450),target});await app.state.pending;
+ assert.equal(app.state.objects.get('source').w,640);assert.equal(app.state.objects.get('source').h,360);assert.equal(app.state.objects.get('source').z,-5);assert.deepEqual(app.state.objects.get('front'),front);assert.equal(app.requests.filter(r=>r.url.endsWith('/objects')).length,1);assert.match(overlay.innerHTML,/width:640px;height:360px/);app.undo();await app.state.pending;assert.equal(app.state.objects.get('source').w,600);
+});
+
+test('Controles da camada de seleção respeitam bloqueio, acesso e foco do teclado',async()=>{
+ const app=await ui();app.state.objects.set('source',sticky());app.selectObjects(['source']);const handle={dataset:{corner:'e'},closest:s=>s==='.resize'?handle:s==='[data-id]'?{dataset:{id:'source'}}:null};app.listeners.get('#viewport:keydown')({key:'ArrowRight',target:handle,preventDefault(){},stopPropagation(){}});await app.state.pending;assert.equal(app.state.objects.get('source').w,181);assert.equal(app.node('#objectSelection [data-id="source"] .resize-e').focused,true);
+ app.state.objects.set('source',{...app.state.objects.get('source'),locked:true});app.selectObjects(['source']);assert.doesNotMatch(app.node('#objectSelection').innerHTML,/class="resize|class="connection-handle/);app.state.objects.set('source',{...sticky(),locked:false});app.state.user={role:'viewer'};app.selectObjects(['source']);assert.doesNotMatch(app.node('#objectSelection').innerHTML,/class="resize|class="connection-handle/);app.selectObjects([]);assert.equal(app.node('#objectSelection').hidden,true);assert.equal(app.node('#objectSelection').innerHTML,'');
+});
