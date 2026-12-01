@@ -150,7 +150,7 @@ input:not([type=color]):not([type=checkbox]),textarea,[contenteditable=true]{cur
 .text-color-glyph{font:500 24px/1 Poppins,sans-serif;position:relative;padding-bottom:4px;color:#272228}.text-color-glyph::after{content:"";position:absolute;height:3px;left:-1px;right:-1px;bottom:0;border-radius:1px;background:var(--text-color,#1e131e)}
 #selectionbar.compact-selection #textQuickColor{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;opacity:0;cursor:pointer}
 .selection-divider{height:25px;width:1px;margin:0 4px;background:#eee9e4;flex-shrink:0}
-#selectionbar.compact-selection #arrangeBtn{display:inline-flex;gap:0;width:38px;min-width:38px;padding:6px;border:1px solid transparent}#selectionbar.compact-selection #arrangeBtn>span,#selectionbar.compact-selection #arrangeBtn>.arrange-chevron{display:none}
+#selectionbar.compact-selection #arrangeBtn{display:inline-flex;gap:7px;width:auto;min-width:112px;padding:7px 10px;border:1px solid #e9e4df;font:500 12px/1.3 Poppins,sans-serif}#selectionbar.compact-selection #arrangeBtn>span{display:inline}#selectionbar.compact-selection #arrangeBtn>.arrange-chevron{display:none}
 #selectionbar.compact-selection .selection-popover{position:fixed;z-index:65;width:300px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:16px;border:1px solid #e6e1dc;border-radius:12px;background:#fff;box-shadow:0 4px 12px #1e131e0a,0 18px 42px #1e131e14;white-space:normal;outline:none;box-sizing:border-box}
 .selection-popover-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.selection-popover-heading strong{font:600 12px/1.4 Poppins,sans-serif;color:#30272f}
 #selectionbar.compact-selection #selectionCount{font:400 10px/1.4 Poppins,sans-serif;padding:0;color:#8b7e74;text-align:right}
@@ -198,3 +198,8 @@ input:not([type=color]):not([type=checkbox]),textarea,[contenteditable=true]{cur
 #selectionbar.compact-selection .text-position-options button[aria-pressed=true]{border-color:#f0612d80;background:#fff0e5;color:#b8461c}
 
 #elementTextEditor[contenteditable]{white-space:pre-wrap;overflow-wrap:anywhere;outline:1.5px solid #4262ff;position:absolute;min-height:1em;cursor:text}#elementTextEditor[contenteditable]:empty::before{content:attr(data-placeholder);color:#9a8e86;pointer-events:none}
+
+/* A selected group has one outline; its members remain selectable with Ctrl/Cmd. */
+.object.selected.group-selected{outline:none}
+#groupBounds{left:0;top:0;width:0;height:0;border:0;z-index:26}
+.selection-group-outline{position:absolute;outline:calc(1px * var(--inverse-zoom,1)) solid #4262ff;pointer-events:none}

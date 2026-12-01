@@ -74,6 +74,11 @@ test('Alinhar respeita grupos como unidades e distribuir mantém os extremos',()
   const dist=arrangeChanges(map,['a','c','d'],'distributeX');const moved=dist.find(c=>c.id==='c').object;assert.equal(moved.x,685);assert.equal(dist.some(c=>c.id==='a'||c.id==='b'||c.id==='d'),false);
 });
 
+test('Organizar três grupos de frames preserva posições internas nos dois eixos',()=>{
+  const objects=[];for(const [index,x,y,w,h]of [[0,100,120,300,250],[1,650,700,450,350],[2,1600,1600,600,400]]){const groupId='group-'+index;objects.push({id:'frame-'+index,type:'frame',x,y,w,h,groupId},{id:'title-'+index,type:'text',x:x+30,y:y+45,w:180,h:50,groupId},{id:'card-'+index,type:'rect',x:x+35,y:y+110,w:230,h:100,groupId})}
+  const map=new Map(objects.map(o=>[o.id,o]));for(const mode of ['left','centerX','right','top','centerY','bottom','distributeX','distributeY']){const changes=arrangeChanges(map,['title-0','frame-1','card-2'],mode),after=new Map(map);for(const c of changes)after.set(c.id,c.object);for(let i=0;i<3;i++){const f=after.get('frame-'+i),t=after.get('title-'+i),c=after.get('card-'+i);assert.equal(t.x-f.x,30,mode);assert.equal(t.y-f.y,45,mode);assert.equal(c.x-f.x,35,mode);assert.equal(c.y-f.y,110,mode)}if(mode.startsWith('distribute')){const axis=mode==='distributeX'?'x':'y',size=axis==='x'?'w':'h',frames=[0,1,2].map(i=>after.get('frame-'+i));assert.equal(frames[0][axis],map.get('frame-0')[axis]);assert.equal(frames[2][axis],map.get('frame-2')[axis]);assert.equal(frames[1][axis]-(frames[0][axis]+frames[0][size]),frames[2][axis]-(frames[1][axis]+frames[1][size]))}}
+});
+
 test('Grupos bloqueados não entram na seleção por área e não podem ser agrupados novamente',()=>{
   const map=new Map([[a.id,{...a,groupId:'g',locked:true}],[b.id,{...b,groupId:'g'}]]);assert.equal(elementLocked(map,'b'),true);assert.deepEqual(selectionInArea(map,{x:0,y:0,w:1000,h:1000}),[]);assert.deepEqual(expandGroups(map,['a']),['a','b']);assert.deepEqual(groupChanges(map,['a','b'],()=> 'new'),[]);assert.deepEqual(ungroupChanges(map,['a']),[]);
 });

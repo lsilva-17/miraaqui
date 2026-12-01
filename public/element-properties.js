@@ -66,10 +66,14 @@ export function layerChanges(objects,ids,front){
   return ids.filter(id=>!elementLocked(objects,id)&&!['frame','line','pen'].includes(objects.get(id)?.type)).map((id,i)=>({id,object:{...objects.get(id),z:z+i}}));
 }
 function box(items){const x=Math.min(...items.map(o=>o.x)),y=Math.min(...items.map(o=>o.y));return {x,y,w:Math.max(...items.map(o=>o.x+o.w))-x,h:Math.max(...items.map(o=>o.y+o.h))-y}}
+export function selectionUnits(objects,ids,expand=true){
+  const selected=expand?expandGroups(objects,ids):[...new Set(ids)].filter(id=>objects.has(id)),units=new Map();
+  for(const id of selected){const o=objects.get(id);if(o.type==='line'&&!o.free)continue;const key=o.groupId?'group:'+o.groupId:'object:'+o.id;if(!units.has(key))units.set(key,{groupId:o.groupId||null,items:[]});units.get(key).items.push(o)}
+  return [...units.values()].map(unit=>({...unit,box:box(unit.items)}));
+}
 export function arrangeChanges(objects,ids,mode){
   const selected=expandGroups(objects,ids);if(selected.some(id=>elementLocked(objects,id)))return [];
-  const units=new Map();for(const id of selected){const o=objects.get(id);if(o.type==='line'&&!o.free)continue;const key=o.groupId||o.id;if(!units.has(key))units.set(key,[]);units.get(key).push(o)}
-  const groups=[...units.values()].map(items=>({items,box:box(items)}));if(groups.length<2||mode.startsWith('distribute')&&groups.length<3)return [];
+  const groups=selectionUnits(objects,selected,false);if(groups.length<2||mode.startsWith('distribute')&&groups.length<3)return [];
   const all=box(groups.map(g=>g.box)),changes=[];let targets;
   if(mode.startsWith('distribute')){const axis=mode==='distributeX'?'x':'y',size=axis==='x'?'w':'h';groups.sort((a,b)=>a.box[axis]-b.box[axis]);const first=groups[0].box[axis],last=groups.at(-1).box[axis]+groups.at(-1).box[size],gap=(last-first-groups.reduce((n,g)=>n+g.box[size],0))/(groups.length-1);let at=first;targets=groups.map(g=>{const t={x:g.box.x,y:g.box.y};t[axis]=at;at+=g.box[size]+gap;return t})}
   else targets=groups.map(g=>({x:mode==='left'?all.x:mode==='centerX'?all.x+(all.w-g.box.w)/2:mode==='right'?all.x+all.w-g.box.w:g.box.x,y:mode==='top'?all.y:mode==='centerY'?all.y+(all.h-g.box.h)/2:mode==='bottom'?all.y+all.h-g.box.h:g.box.y}));
