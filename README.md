@@ -119,6 +119,10 @@ A conversão ocorre no navegador, antes do salvamento normal do quadro. SVGs sã
 
 A barra contextual reúne cor, fonte, tamanho, negrito, alinhamento, aparência e bloqueio. O menu de três pontos mantém dimensões, edição avançada de texto, duplicação, ordenação e exclusão. Textos novos são centralizados; alinhamentos escolhidos manualmente são respeitados na edição.
 
+Durante a edição, selecione palavras e use Ctrl/Cmd+B ou o botão **B** para alterar somente o trecho marcado. Com o cursor sem seleção, o atalho muda o negrito da próxima digitação. Fora da edição, o atalho formata o texto dos elementos selecionados. Ctrl/Cmd+Z desfaz dentro do editor; Enter salva e Ctrl/Cmd+Enter insere uma nova linha.
+
+Dê dois cliques numa imagem ou use **Recortar** na barra contextual. Arraste as oito alças para definir a área visível ou mova a área dentro da imagem. As setas do teclado ajustam a alça em foco (Shift: passo maior). **Aplicar recorte** ou Enter confirma; **Cancelar** ou Esc abandona a alteração. **Restaurar imagem** mostra o original dentro do modo de recorte. A imagem original é preservada, o recorte pode ser reaberto e a aplicação é uma única ação de desfazer/refazer. Cópias, backups e exportação SVG mantêm a área visível. Bloqueios e acesso de visualização continuam sendo respeitados.
+
 Com a ferramenta de setas (`L`), arraste de dentro de uma nota ou forma para conectá-la a outro elemento. Soltar no vazio cria uma nota conectada. Novas conexões usam traçado angular. Selecione a seta e arraste os controles dos segmentos para ajustar seu caminho; também é possível usar as setas do teclado (Shift: passo maior), desfazer e refazer. Os extremos continuam presos aos elementos. Setas existentes mantêm seu estilo e podem ser convertidas pela opção Angular.
 
 A presença usa a foto verificada no login Google, com iniciais como alternativa. Consulte [GOOGLE-LOGIN.md](GOOGLE-LOGIN.md).

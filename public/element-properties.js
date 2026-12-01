@@ -1,4 +1,5 @@
 import {textMarkError,clearTextMark} from './text-markup.js';
+import {imageCropError} from './image-crop.js';
 import {SHAPE_TYPES,isShape,shapeFormat} from './shapes.js';
 export const TEXT_FONTS=['Poppins','Arial','Georgia','monospace'];
 export const TEXT_TYPES=['sticky','rect','ellipse','diamond','triangle','hexagon','text','frame','line'];
@@ -14,6 +15,7 @@ export function appearanceChanges(objects,ids,type,patch){return ids.filter(id=>
 export function textFormat(o){const blackFill=o.color?.toLowerCase()==='#000000'&&(o.type==='sticky'||isShape(o)&&shapeFormat(o).opacity>=50);return {fontFamily:'Poppins',fontSize:o.type==='text'?(o.h===35?14:25):o.type==='frame'?15:17,color:o.type==='text'?o.color:blackFill?'#ffffff':'#1e131e',bold:o.type==='frame',italic:false,underline:false,align:o.type==='frame'?'left':'center',vertical:o.type==='frame'?'top':'middle',...o.textStyle}}
 export function textCss(o){const s=textFormat(o);return `font-family:${TEXT_FONTS.includes(s.fontFamily)?s.fontFamily:'Poppins'};font-size:${Number(s.fontSize)||17}px;font-weight:${s.bold?700:400};font-style:${s.italic?'italic':'normal'};text-decoration:${s.underline?'underline':'none'};text-align:${['left','center','right'].includes(s.align)?s.align:'left'};color:${/^#[a-f\d]{6}$/i.test(s.color)?s.color:'#1e131e'};`}
 export function propertyError(o){
+  const cropError=imageCropError(o);if(cropError)return cropError;
   const marksError=textMarkError(o);if(marksError)return marksError;
   if(o.lineStyle!==undefined){
     const s=o.lineStyle;if(o.type!=='line'||!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).some(key=>!['start','end','pattern','width','route','elbow'].includes(key)))return 'Estilo de linha inválido.';

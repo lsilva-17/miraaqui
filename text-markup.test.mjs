@@ -1,6 +1,19 @@
 import {altDragCopies,duplicateObjects} from './public/canvas-geometry.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {textStyleAt,replaceMarkedText,editableText,editableSelection,rangeMarked as markedAt} from './public/text-markup.js';
+
+test('Cursor reflete o trecho atual e a digitação formatada não altera palavras vizinhas',()=>{
+ const text='Objetivo claro',marks=[{from:0,to:8,bold:true}];assert.equal(textStyleAt(text,marks,8).bold,true);assert.equal(markedAt(text,[],8,8,'bold'),false);
+ const next=replaceMarkedText(text,marks,8,8,' novo',{bold:false});assert.equal(next.text,'Objetivo novo claro');assert.deepEqual(next.textMarks,[{from:0,to:8,bold:true}]);
+ const replacing=replaceMarkedText(text,marks,9,14,'relevante',{bold:true});assert.equal(replacing.text,'Objetivo relevante');assert.deepEqual(replacing.textMarks,[{from:0,to:8,bold:true},{from:9,to:18,bold:true}]);
+});
+
+test('Seleção depois de BR usa os mesmos offsets da formatação e preserva linhas vazias',()=>{
+ const input={nodeType:1,tagName:'DIV',childNodes:[],hasAttribute:()=>false,contains:()=>true},text=value=>({nodeType:3,nodeValue:value,parentElement:input}),br=()=>({nodeType:1,tagName:'BR',childNodes:[],hasAttribute:()=>false});
+ const first=text('Primeira'),last=text('Segunda');input.childNodes=[first,br(),br(),last];const range={startContainer:last,startOffset:0,endContainer:last,endOffset:7};input.ownerDocument={defaultView:{getSelection:()=>({rangeCount:1,getRangeAt:()=>range}),getComputedStyle:()=>({fontWeight:'400',fontStyle:'normal',textDecorationLine:'none'})}};
+ assert.equal(editableText(input,{}).text,'Primeira\n\nSegunda');assert.deepEqual(editableSelection(input),{from:10,to:17});
+});
 import {toggleTextMark,richTextHtml,textMarkError,rangeMarked} from './public/text-markup.js';
 import {formatChanges,propertyError} from './public/element-properties.js';
 

@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
+import * as cropping from './public/image-crop.js';
 import * as markup from './public/text-markup.js';
 import * as geometry from './public/canvas-geometry.js';
 import * as properties from './public/element-properties.js';
@@ -25,10 +26,10 @@ async function ui(){
   const textPositionButtons=[...['left','center','right'].map(textAlign=>Object.assign(node('text-align-'+textAlign),{dataset:{textAlign}})),...['top','middle','bottom'].map(textVertical=>Object.assign(node('text-vertical-'+textVertical),{dataset:{textVertical}}))];
   const document={createElement:tag=>node('created-'+tag),querySelector:selector=>selector==='dialog[open]'?null:node(selector),querySelectorAll:s=>s==='[data-tool]'?tools:s==='[data-note-color]'?colors:s==='[data-arrange]'?arrangeButtons:s==='[data-text-align], [data-text-vertical]'?textPositionButtons:[],
     elementsFromPoint(){return []},elementFromPoint(){return {closest(){return null}}},getElementById(id){return node(id)},addEventListener(type,fn){listeners.set(type,fn)},documentElement:node('root')};
-  const context=vm.createContext({...markup,...geometry,...properties,...roadmap,...shapes,...importing,document,window:{addEventListener(){}},crypto:{randomUUID:()=>crypto.randomUUID()},
+  const context=vm.createContext({...cropping,...markup,...geometry,...properties,...roadmap,...shapes,...importing,document,window:{addEventListener(){}},crypto:{randomUUID:()=>crypto.randomUUID()},
     location:{hash:'',replace(url){requests.push({navigation:url})}},URLSearchParams,sessionStorage:(()=>{const values=new Map();return {getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value)}})(),structuredClone,setTimeout,clearTimeout,console,fetch:async(url,options)=>{requests.push({url,body:JSON.parse(options.body)});return {ok:true,json:async()=>({})}}});
   const source=(await readFile(new URL('./public/app.js',import.meta.url),'utf8')).replace(/^import[^\n]+\n/,'').replace(/init\(\);\s*$/,'');
-  vm.runInContext(source+'\nglobalThis.ui={state,vp,finishDrag,undo,redo,selectObjects,changeDragConstraint,groupSelection,ungroupSelection,toggleSelectionLock,formatSelection,arrangeSelection,orderSelection,deleteSelected,copySelection,pasteSelection,setSelectionColor,renderEndpoints,readOnly,template,saveRoadmap,saveInlineRoadmap,beginTextEdit,finishTextEdit,applyAppearance,chooseShape,svgExport,applyExternalPayload,openImportPanel,avatarContent,syncGooglePhotoIfNeeded,setGoogleEnabled(value){googleEnabled=value},nodes:null};',context);
+  vm.runInContext(source+'\nglobalThis.ui={state,vp,finishDrag,undo,redo,selectObjects,changeDragConstraint,groupSelection,ungroupSelection,toggleSelectionLock,formatSelection,arrangeSelection,orderSelection,deleteSelected,copySelection,pasteSelection,setSelectionColor,renderEndpoints,readOnly,template,saveRoadmap,saveInlineRoadmap,beginTextEdit,finishTextEdit,beginImageCrop,finishImageCrop,insertEditingText,applyAppearance,chooseShape,svgExport,applyExternalPayload,openImportPanel,avatarContent,syncGooglePhotoIfNeeded,setGoogleEnabled(value){googleEnabled=value},nodes:null};',context);
   const app=context.ui;app.state.board={id:'fixture'};app.state.pan={x:100,y:50};app.state.zoom=2;
   const target={dataset:{id:'source'},closest:s=>s==='[data-id]'?target:null};
   const event=(x,y,alt=true)=>({button:0,pointerId:1,clientX:x,clientY:y,altKey:alt,target,preventDefault(){}});
@@ -513,4 +514,26 @@ test('Arrastar junção mostra guia, encaixa sem mover pontas, permite Alt e des
 test('Ctrl B em parte do texto salva apenas o trecho marcado, preserva conteúdo e desfaz',async()=>{
  const app=await ui();app.state.objects.set('source',{...sticky(),text:'Discovery técnico'});app.selectObjects(['source']);const input=app.beginTextEdit('source');input.selectionStart=0;input.selectionEnd=9;input.onkeydown({key:'b',ctrlKey:true,preventDefault(){},stopPropagation(){}});input.onkeydown({key:'Enter',preventDefault(){},stopPropagation(){}});await app.state.pending;
  const o=app.state.objects.get('source');assert.equal(o.text,'Discovery técnico');assert.deepEqual(JSON.parse(JSON.stringify(o.textMarks)),[{from:0,to:9,bold:true}]);assert.equal(o.textStyle?.bold,undefined);assert.ok(app.node('#objects').innerHTML.includes('<span style="font-weight:700">Discovery</span> técnico'));assert.ok(app.svgExport().includes('<span style="font-weight:700">Discovery</span> técnico'));app.undo();await app.state.pending;assert.equal(app.state.objects.get('source').textMarks,undefined);
+});
+
+test('Botão B preserva a seleção do editor e o Ctrl B no cursor afeta apenas a próxima digitação',async()=>{
+ const app=await ui();app.state.objects.set('source',{...sticky(),text:'Objetivo claro'});const input=app.beginTextEdit('source');input.selectionStart=0;input.selectionEnd=8;let prevented=false;app.node('#textQuickBold').onpointerdown({preventDefault(){prevented=true},stopPropagation(){}});assert.equal(prevented,true);app.node('#textQuickBold').onclick();assert.equal(app.state.objects.get('source').textMarks,undefined);
+ input.selectionStart=input.selectionEnd=14;input.onkeydown({key:'b',ctrlKey:true,preventDefault(){},stopPropagation(){}});app.insertEditingText(' e relevante');assert.equal(input.value,'Objetivo claro e relevante');input.onkeydown({key:'z',ctrlKey:true,preventDefault(){},stopPropagation(){}});assert.equal(input.value,'Objetivo claro');input.onkeydown({key:'z',ctrlKey:true,shiftKey:true,preventDefault(){},stopPropagation(){}});assert.equal(input.value,'Objetivo claro e relevante');
+ input.onkeydown({key:'Enter',preventDefault(){},stopPropagation(){}});await app.state.pending;const saved=app.state.objects.get('source');assert.equal(saved.textStyle?.bold,undefined);assert.deepEqual(JSON.parse(JSON.stringify(saved.textMarks)),[{from:0,to:8,bold:true},{from:14,to:26,bold:true}]);assert.equal(app.requests.filter(r=>r.url.endsWith('/objects')).length,1);app.undo();await app.state.pending;assert.equal(app.state.objects.get('source').text,'Objetivo claro');
+});
+
+test('Duplo clique em imagem abre recorte, ajusta pelas teclas e salva ou desfaz como uma ação',async()=>{
+ const app=await ui(),image={...sticky(),type:'image',src:'data:image/png;base64,test',w:600,h:400};app.state.objects.set('source',image);app.vp.ondblclick({target:{closest:s=>s==='[data-id]'?{dataset:{id:'source'}}:null}});assert.equal(app.node('#selectionbar').hidden,true);const root=app.node('created-div');root.onkeydown({key:'ArrowLeft',shiftKey:true,target:{closest:()=>({dataset:{cropHandle:'e'}})},preventDefault(){},stopPropagation(){}});app.node('#imageCropApply').onclick();await app.state.pending;const cropped=app.state.objects.get('source');assert.equal(cropped.w,595);assert.equal(cropped.h,400);assert.equal(cropped.src,image.src);assert.ok(cropped.crop);assert.match(app.svgExport(),/overflow="hidden"/);assert.equal(app.requests.filter(r=>r.url.endsWith('/objects')).length,1);app.undo();await app.state.pending;assert.equal(app.state.objects.get('source').crop,undefined);assert.equal(app.state.objects.get('source').w,600);
+ app.beginImageCrop('source');app.node('#imageCropReset').onclick();app.node('#imageCropCancel').onclick();await app.state.pending;assert.equal(app.state.objects.get('source').crop,undefined);
+});
+
+test('Recorte protege visualização, bloqueio, cancelamento e alterações concorrentes',async()=>{
+ for(const locked of [true,false]){const app=await ui(),image={...sticky(),type:'image',src:'data:image/png;base64,test',locked};app.state.objects.set('source',image);if(!locked)app.state.user={role:'viewer'};app.beginImageCrop('source');assert.equal(app.node('created-div').id,undefined);assert.equal(app.requests.length,0)}
+ const app=await ui(),image={...sticky(),type:'image',src:'data:image/png;base64,test'};app.state.objects.set('source',image);app.beginImageCrop('source');app.state.objects.set('source',{...image,x:999});app.finishImageCrop(false);await app.state.pending;assert.equal(app.state.objects.get('source').x,999);assert.equal(app.requests.length,0);
+});
+
+test('Dois cliques de ponteiro abrem o recorte mesmo quando a captura impede o evento dblclick',async()=>{
+ const app=await ui();app.state.objects.set('source',{...sticky(),type:'image',src:'data:image/png;base64,test'});
+ const event=pointer(app,320,280);app.vp.onpointerdown(event);app.vp.onpointerup(event);assert.equal(app.node('created-div').id,undefined);
+ app.vp.onpointerdown(event);app.vp.onpointerup(event);assert.equal(app.node('created-div').id,'imageCropBar');assert.equal(app.node('#selectionbar').hidden,true);app.finishImageCrop(true);assert.equal(app.requests.filter(r=>r.url.endsWith('/objects')).length,0);
 });
