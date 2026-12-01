@@ -63,6 +63,32 @@ test('Prévia e alinhamento usam a caixa do grupo e desfazer recupera todos os m
   top.onclick();await app.state.pending;assert.equal(app.state.objects.get('fourth').y,160);assert.equal(app.state.objects.get('third').y,100);assert.equal(app.state.objects.get('fourth').x-app.state.objects.get('third').x,40);assert.equal(app.state.objects.get('fourth').groupId,'last');assert.equal(app.requests.filter(r=>r.url.endsWith('/objects')).length,1);
   app.undo();await app.state.pending;for(const o of objects){assert.equal(app.state.objects.get(o.id).x,o.x);assert.equal(app.state.objects.get(o.id).y,o.y)}app.redo();await app.state.pending;assert.equal(app.state.objects.get('fourth').y,160);
 });
+
+test('Duplo clique entra no grupo sem desagrupar e arrasta somente o membro selecionado',async()=>{
+  const app=await ui();app.state.objects.set('source',{...sticky(),groupId:'group'});app.state.objects.set('second',{...sticky(),id:'second',x:600,y:350,groupId:'group'});
+  const click=()=>{const e=pointer(app,320,280);app.vp.onpointerdown(e);app.vp.onpointerup(e)};click();assert.equal(app.state.selection.size,2);assert.equal(app.state.editingGroup,null);click();assert.equal(app.state.editingGroup,'group');assert.deepEqual([...app.state.selection],['source']);assert.equal(app.node('#exitGroupBtn').hidden,false);assert.equal(app.node('#arrangeBtn').hidden,true);assert.match(app.node('#groupBounds').innerHTML,/editing-group-outline/);assert.match(app.node('#objectSelection').innerHTML,/data-id="source"/);
+  app.vp.ondblclick(pointer(app,320,280));assert.equal(app.node('created-textarea').value,undefined);assert.equal(app.requests.filter(r=>r.url.endsWith('/objects')).length,0);
+  app.vp.onpointerdown(pointer(app,320,280));app.vp.onpointermove(pointer(app,560,400));app.vp.onpointerup(pointer(app,560,400));await app.state.pending;
+  assert.equal(app.state.objects.get('source').x,220);assert.equal(app.state.objects.get('source').y,160);assert.equal(app.state.objects.get('second').x,600);assert.equal(app.state.objects.get('second').y,350);assert.equal(app.requests.find(r=>r.url.endsWith('/objects')).body.changes.length,1);assert.ok([...app.state.objects.values()].every(o=>o.groupId==='group'));
+  app.undo();await app.state.pending;assert.equal(app.state.objects.get('source').x,100);assert.equal(app.state.editingGroup,'group');app.redo();await app.state.pending;assert.equal(app.state.objects.get('source').x,220);
+  const key={key:'Enter',target:{tagName:'DIV',closest(){return null}},preventDefault(){}};app.listeners.get('keydown')(key);const input=app.node('created-textarea');input.value='Só este item foi editado';app.finishTextEdit();await app.state.pending;assert.equal(app.state.objects.get('source').text,'Só este item foi editado');assert.equal(app.state.objects.get('second').text,sticky().text);assert.equal(app.state.objects.get('source').groupId,'group');
+  app.node('#exitGroupBtn').onclick();assert.equal(app.state.editingGroup,null);assert.equal(app.state.selection.size,2);assert.equal(app.node('#exitGroupBtn').hidden,true);assert.doesNotMatch(app.node('#groupBounds').innerHTML,/editing-group-outline/);
+});
+
+test('Dentro do grupo seleciona, alinha e remove apenas os membros escolhidos; fora volta à seleção de grupos',async()=>{
+  const app=await ui();for(const [id,x,groupId]of [['source',100,'group'],['second',400,'group'],['third',700,'group'],['outside',1100,'other'],['outside-2',1400,'other']])app.state.objects.set(id,{...sticky(),id,x,groupId});app.vp.ondblclick(pointer(app,320,280));assert.equal(app.state.editingGroup,'group');
+  app.selectObjects(['source','second']);assert.equal(app.state.selection.size,2);assert.equal(app.node('#arrangeBtn').hidden,false);app.arrangeSelection('left');await app.state.pending;assert.equal(app.state.objects.get('second').x,100);assert.equal(app.state.objects.get('third').x,700);
+  app.selectObjects(['source','second']);const e={...pointer(app,320,280),shiftKey:true};app.vp.onpointerdown(e);app.vp.onpointerup(e);assert.deepEqual([...app.state.selection],['second']);
+  app.selectObjects(['source']);app.deleteSelected();await app.state.pending;assert.equal(app.state.objects.has('source'),false);assert.equal(app.state.objects.get('second').groupId,'group');assert.equal(app.state.objects.get('third').groupId,'group');app.undo();await app.state.pending;
+  app.listeners.get('keydown')({key:'Escape',target:{tagName:'DIV',closest(){return null}},preventDefault(){}});assert.equal(app.state.editingGroup,null);assert.equal(app.state.selection.size,3);
+  app.vp.ondblclick(pointer(app,320,280));const blank=pointer(app,2100,1700,{blank:true});app.vp.onpointerdown(blank);app.vp.onpointerup(blank);assert.equal(app.state.editingGroup,null);assert.equal(app.state.selection.size,0);
+  app.selectObjects(['outside']);assert.equal(app.state.selection.size,2);assert.equal(app.node('#arrangeBtn').hidden,true);
+});
+
+test('Entrada no grupo respeita bloqueio e visualização e encerra após desagrupamento remoto',async()=>{
+  for(const viewer of [false,true]){const app=await ui();app.state.objects.set('source',{...sticky(),groupId:'group',locked:!viewer});app.state.objects.set('second',{...sticky(),id:'second',x:500,groupId:'group'});if(viewer)app.state.user={role:'viewer'};app.vp.ondblclick(pointer(app,320,280));assert.equal(app.state.editingGroup,null);assert.equal(app.requests.filter(r=>r.url.endsWith('/objects')).length,0)}
+  const app=await ui();app.state.objects.set('source',{...sticky(),groupId:'group'});app.state.objects.set('second',{...sticky(),id:'second',x:500,groupId:'group'});app.vp.ondblclick(pointer(app,320,280));assert.equal(app.state.editingGroup,'group');for(const o of app.state.objects.values())o.groupId=null;app.selectObjects(['source'],false);assert.equal(app.state.editingGroup,null);assert.equal(app.node('#exitGroupBtn').hidden,true);
+});
 test('Escape fecha o painel e remove a prévia mantendo a seleção',async()=>{
   const app=await ui();for(const [id,x]of [['source',100],['second',400]])app.state.objects.set(id,{id,type:'sticky',x,y:100,w:100,h:100,color:'#ffffff',text:id});app.selectObjects(['source','second']);app.node('#arrangeBtn').onclick();app.arrangeButtons[0].onfocus();assert.ok(app.node('#arrangePreview').innerHTML);app.listeners.get('keydown')({key:'Escape',preventDefault(){},target:{tagName:'BUTTON',closest(){return true}}});assert.equal(app.node('#arrangePopover').hidden,true);assert.equal(app.node('#arrangePreview').innerHTML,'');assert.equal(app.state.selection.size,2);
 });
