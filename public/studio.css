@@ -135,6 +135,7 @@ input:not([type=color]):not([type=checkbox]),textarea,[contenteditable=true]{cur
 .selection-main{display:flex;align-items:center;gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#e6e1dc transparent}
 #selectionbar.compact-selection .selection-main>button,#selectionbar.compact-selection .text-quick-controls>button{width:38px;height:38px;min-width:38px;padding:7px;gap:0;border:1px solid transparent;border-radius:6px;margin:0;color:#272228;flex-shrink:0}
 #selectionbar.compact-selection button .ui-icon{width:22px;height:22px;flex-shrink:0}
+#selectionbar.compact-selection #cropImageBtn{width:auto;min-width:108px;padding:7px 11px;gap:8px;font:500 12px/1.3 Poppins,sans-serif}
 #selectionbar.compact-selection button:hover:not(:disabled),#selectionbar.compact-selection .toolbar-text-color:hover{background:#f6f3ef;filter:none}
 #selectionbar.compact-selection button:focus-visible,#selectionbar.compact-selection input:focus-visible,#selectionbar.compact-selection select:focus-visible{outline:2px solid #f0612d;outline-offset:1px;box-shadow:none}
 #selectionbar.compact-selection button[aria-expanded=true],#selectionbar.compact-selection button[aria-pressed=true]{background:#fff0e5;color:#b8461c;border-color:#f0612d2b}
