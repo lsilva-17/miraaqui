@@ -38,7 +38,7 @@ As alterações são registradas atomicamente junto aos objetos em PostgreSQL. A
 
 Com a ferramenta de seleção (V), arraste em uma área vazia para selecionar vários elementos. Shift adiciona elementos à seleção ou alterna um elemento clicado; Ctrl+A seleciona todos. Arraste um dos elementos selecionados para mover o conjunto. Duplicar, excluir, alterar cor e desfazer/refazer também funcionam em conjunto. O retângulo seleciona objetos que toca; frames são selecionados quando ficam completamente dentro dele, permitindo selecionar as notas em seu interior.
 
-Clique no ícone de nota adesiva ou pressione N para abrir a paleta com 10 cores. Escolher uma cor cria imediatamente uma nota no centro da área visível do quadro. Para reaproveitar o tamanho e a cor de uma nota existente, mantenha Alt pressionado e arraste a nota: uma cópia sem texto é criada no destino, preservando a original. Um clique sem arrastar não cria cópia; Escape cancela o arraste. Desfazer remove a cópia criada.
+Clique no ícone de nota adesiva ou pressione N para abrir a paleta com 10 cores. Escolher uma cor cria imediatamente uma nota no centro da área visível do quadro. Para clonar um elemento, mantenha Alt pressionado e arraste: a cópia preserva o texto, os trechos formatados, a aparência e as dimensões, sem mover o original. Um clique sem arrastar não cria cópia; Escape cancela o arraste. Desfazer remove a cópia criada.
 
 A ferramenta de seta (L) também permite clicar no espaço vazio e arrastar para desenhar uma seta livre. Ela pode ser movida, selecionada por área, recolorida e excluída. As conexões presas aos blocos continuam disponíveis pelas bolinhas ou por dois cliques com a ferramenta L.
 

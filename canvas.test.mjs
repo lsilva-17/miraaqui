@@ -2,7 +2,7 @@ import {arrangeChanges,groupChanges,ungroupChanges,expandGroups,elementLocked,pr
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {lineFormat,lineAttributes,frameFormat,frameCss,appearanceChanges} from './public/element-properties.js';
-import {areaBetween,equalSpacing,newFrameFromDrag,worldPoint,selectionInArea,connectionGeometry,segmentInArea,duplicateObjects,deletionIds,looseConnectionPath,resizedObject,newConnectedCard,quickConnectedCardPoint,emptyNoteCopy,newFreeArrow,snapPoint,DEFAULT_CARD_COLOR,DEFAULT_LINE_COLOR,attachmentAt,connectionAttachment,moveEndpoint,translateObject,elbowSegmentHandles,moveElbowSegment,snapElbowSegment,lineLabelPoint} from './public/canvas-geometry.js';
+import {areaBetween,equalSpacing,newFrameFromDrag,worldPoint,selectionInArea,connectionGeometry,segmentInArea,duplicateObjects,altDragCopies,deletionIds,looseConnectionPath,resizedObject,newConnectedCard,quickConnectedCardPoint,newFreeArrow,snapPoint,DEFAULT_CARD_COLOR,DEFAULT_LINE_COLOR,attachmentAt,connectionAttachment,moveEndpoint,translateObject,elbowSegmentHandles,moveElbowSegment,snapElbowSegment,lineLabelPoint} from './public/canvas-geometry.js';
 const a={id:'a',type:'sticky',x:100,y:100,w:100,h:80},b={id:'b',type:'rect',x:350,y:100,w:120,h:80},frame={id:'f',type:'frame',x:50,y:50,w:500,h:400};
 test('Seta angular mantém segmentos ortogonais e permite ajustar as três arestas sem soltar as âncoras',()=>{
   const objects=new Map([a,{...b,y:300}].map(o=>[o.id,o])),line={id:'angular',type:'line',from:'a',to:'b',fromSide:'right',toSide:'left',x:0,y:0,w:1,h:1,color:'#000000',lineStyle:{route:'elbow'}};
@@ -51,7 +51,7 @@ test('Conectar a partir de imagem ou frame cria nota, sem copiar conteúdo de or
 test('Criação por clique encontra espaço livre em cada lado e ignora frames de fundo',()=>{
   for(const side of ['top','right','bottom','left']){const objects=new Map([[a.id,a],['frame',{type:'frame',x:-1000,y:-1000,w:3000,h:3000}]]),point=quickConnectedCardPoint(a,side,objects);let id=0;const first=newConnectedCard(a,point,side,()=>`copy-${++id}`).card;objects.set(first.id,first);const second=newConnectedCard(a,quickConnectedCardPoint(a,side,objects),side,()=>`copy-${++id}`).card;assert.ok(first.x+first.w<second.x||second.x+second.w<first.x||first.y+first.h<second.y||second.y+second.h<first.y);assert.equal(a.x,100)}
 });
-test('Alt e arraste copia tamanho e cor da nota com texto vazio e sem alterar a origem',()=>{const source={...a,text:'Texto que não deve ser copiado',color:'#c9e8ff',w:240,h:190},copy=emptyNoteCopy(source,'copy');assert.equal(copy.id,'copy');assert.equal(copy.type,'sticky');assert.equal(copy.text,'');assert.equal(copy.w,240);assert.equal(copy.h,190);assert.equal(copy.color,'#c9e8ff');copy.x+=80;copy.y+=35;assert.equal(source.x,100);assert.equal(source.y,100);assert.equal(source.text,'Texto que não deve ser copiado');assert.equal(copy.x,180);assert.equal(copy.y,135)});
+test('Alt e arraste clona texto, tamanho e cor sem alterar a origem',()=>{const source={...a,text:'Texto para clonar',color:'#c9e8ff',w:240,h:190},[copy]=altDragCopies(new Map([[source.id,source]]),[source.id],()=> 'copy');assert.equal(copy.id,'copy');assert.equal(copy.type,'sticky');assert.equal(copy.text,'Texto para clonar');assert.equal(copy.w,240);assert.equal(copy.h,190);assert.equal(copy.color,'#c9e8ff');copy.x+=80;copy.y+=35;assert.equal(source.x,100);assert.equal(source.y,100);assert.equal(source.text,'Texto para clonar');assert.equal(copy.x,180);assert.equal(copy.y,135)});
 test('Setas livres respeitam sentido do arraste, linhas horizontais e verticais e movimento posterior',()=>{for(const[start,end]of [[{x:0,y:0},{x:200,y:100}],[{x:200,y:100},{x:0,y:0}],[{x:20,y:20},{x:20,y:200}],[{x:20,y:20},{x:200,y:20}]]){const arrow=newFreeArrow(start,end,'free');const g=connectionGeometry(arrow,new Map());assert.deepEqual(g.start,start);assert.deepEqual(g.end,end);assert.ok(arrow.w>0&&arrow.h>0);const moved=connectionGeometry({...arrow,x:arrow.x+40,y:arrow.y+25},new Map());assert.deepEqual(moved.start,{x:start.x+40,y:start.y+25});assert.deepEqual(moved.end,{x:end.x+40,y:end.y+25})}});
 
 
@@ -64,7 +64,7 @@ test('Shift encaixa o ponto em 30 graus em todos os quadrantes, com eixos exatos
 });
 test('Novos cards são brancos e setas são pretas; cópia Alt mantém a cor escolhida',()=>{
   let id=0;const source={...a,color:'#ffb8b8'},pair=newConnectedCard(source,{x:500,y:300},'right',()=>String(++id));
-  assert.equal(pair.card.color,'#ffffff');assert.equal(pair.line.color,'#000000');assert.equal(newFreeArrow({x:0,y:0},{x:100,y:20},'line').color,'#000000');assert.equal(emptyNoteCopy(source,'copy').color,source.color);
+  assert.equal(pair.card.color,'#ffffff');assert.equal(pair.line.color,'#000000');assert.equal(newFreeArrow({x:0,y:0},{x:100,y:20},'line').color,'#000000');assert.equal(altDragCopies(new Map([[source.id,source]]),[source.id],()=> 'copy')[0].color,source.color);
 });
 
 

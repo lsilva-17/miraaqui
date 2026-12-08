@@ -51,7 +51,7 @@ Na ferramenta V, clique e arraste no espaço vazio para selecionar vários eleme
 
 A ferramenta de seta (L) permite clicar no espaço vazio e arrastar para desenhar uma seta livre, que pode ser movida, recolorida e excluída.
 
-O ícone de nota adesiva e a tecla N abrem uma paleta de 10 cores. Ao escolher uma cor, uma nota é criada no centro da área visível. Alt + arrastar uma nota cria outra do mesmo tamanho e cor, sem texto, sem mover a original. Desfazer remove a cópia; Escape cancela o gesto.
+O ícone de nota adesiva e a tecla N abrem uma paleta de 10 cores. Ao escolher uma cor, uma nota é criada no centro da área visível. Alt + arrastar clona o elemento com seu texto, formatação, tamanho e cor, preservando a posição do original. Desfazer remove a cópia; Escape cancela o gesto.
 
 Os frames são organizadores visuais; mover somente um frame não move suas notas. Não há votação, componentes avançados, SSO corporativo, e-mail transacional, recuperação de senha, permissões por quadro, aplicativo móvel nativo ou integrações com Miro/FigJam. O convite é uma credencial de acesso: compartilhe-o somente com o destinatário. Excluir um quadro é permanente. O SVG usa texto em foreignObject, suportado pelos navegadores modernos; alguns editores gráficos podem não mostrar esse texto.
 

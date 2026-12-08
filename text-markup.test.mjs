@@ -39,6 +39,7 @@ test('Negrito do componente inteiro substitui o estilo do trecho e mantém outro
   assert.deepEqual(change.object.textMarks,[{from:0,to:2,italic:true}]);assert.equal(change.object.textStyle.bold,false);assert.equal(rangeMarked('',[],0,0,'bold',{bold:false}),false);
 });
 
-test('Duplicar mantém trechos; Alt arraste de nota vazia remove marcas antigas',()=>{
- const source={id:'source',type:'sticky',x:0,y:0,w:180,h:160,color:'#ffffff',text:'Texto',textMarks:[{from:0,to:5,bold:true}]},objects=new Map([[source.id,source]]),[copy]=duplicateObjects(objects,['source'],()=> 'copy');assert.deepEqual(copy.textMarks,source.textMarks);const [empty]=altDragCopies(objects,['source'],()=> 'empty');assert.equal(empty.text,'');assert.equal(empty.textMarks,undefined);assert.equal(propertyError(empty),null);
+test('Duplicar e Alt arraste preservam o texto e os trechos formatados em cópias independentes',()=>{
+ const source={id:'source',type:'sticky',x:0,y:0,w:180,h:160,color:'#ffffff',text:'Texto\ncom negrito',textStyle:{fontFamily:'Poppins',fontSize:21,color:'#045077',align:'left',vertical:'middle'},textMarks:[{from:0,to:5,bold:true},{from:10,to:17,italic:true}]},objects=new Map([[source.id,source]]);
+ for(const duplicate of [duplicateObjects,altDragCopies]){const [copy]=duplicate(objects,['source'],()=> 'copy');assert.equal(copy.text,source.text);assert.deepEqual(copy.textStyle,source.textStyle);assert.deepEqual(copy.textMarks,source.textMarks);assert.equal(propertyError(copy),null);copy.textMarks[0].bold=false;copy.textStyle.fontSize=12;assert.equal(source.textMarks[0].bold,true);assert.equal(source.textStyle.fontSize,21)}
 });

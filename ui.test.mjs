@@ -93,8 +93,8 @@ test('Escape fecha o painel e remove a prévia mantendo a seleção',async()=>{
   const app=await ui();for(const [id,x]of [['source',100],['second',400]])app.state.objects.set(id,{id,type:'sticky',x,y:100,w:100,h:100,color:'#ffffff',text:id});app.selectObjects(['source','second']);app.node('#arrangeBtn').onclick();app.arrangeButtons[0].onfocus();assert.ok(app.node('#arrangePreview').innerHTML);app.listeners.get('keydown')({key:'Escape',preventDefault(){},target:{tagName:'BUTTON',closest(){return true}}});assert.equal(app.node('#arrangePopover').hidden,true);assert.equal(app.node('#arrangePreview').innerHTML,'');assert.equal(app.state.selection.size,2);
 });
 
-test('UI loads, registers all color choices and Alt drag saves one blank copy with reversible history',async()=>{
-  const app=await ui(),source={id:'source',type:'sticky',x:100,y:100,w:240,h:190,color:'#c9e8ff',text:'Original'};
+test('UI loads, registers all color choices and Alt drag clones the text with reversible history',async()=>{
+  const app=await ui(),source={id:'source',type:'sticky',x:100,y:100,w:240,h:190,color:'#c9e8ff',text:'Original',textStyle:{fontSize:21,align:'left',color:'#045077'},textMarks:[{from:0,to:4,bold:true}]};
   app.state.objects.set(source.id,source);
   assert.ok(app.tools.every(b=>typeof b.onclick==='function'));
   assert.ok(app.colors.every(b=>typeof b.onclick==='function'));
@@ -104,12 +104,12 @@ test('UI loads, registers all color choices and Alt drag saves one blank copy wi
   await app.state.pending;
   const copy=[...app.state.objects.values()].find(o=>o.id!=='source');
   assert.equal(app.state.objects.size,2);assert.equal(copy.x,220);assert.equal(copy.y,160);
-  assert.equal(copy.w,240);assert.equal(copy.h,190);assert.equal(copy.color,source.color);assert.equal(copy.text,'');
+  assert.equal(copy.w,240);assert.equal(copy.h,190);assert.equal(copy.color,source.color);assert.equal(copy.text,'Original');assert.deepEqual(copy.textStyle,source.textStyle);assert.deepEqual(copy.textMarks,source.textMarks);
   assert.deepEqual(app.state.objects.get('source'),source);
   const saves=app.requests.filter(r=>r.url.endsWith('/objects'));
-  assert.equal(saves.length,1);assert.equal(saves[0].body.changes.length,1);
+  assert.equal(saves.length,1);assert.equal(saves[0].body.changes.length,1);assert.deepEqual(saves[0].body.changes[0].object.textMarks,source.textMarks);
   app.undo();await app.state.pending;assert.equal(app.state.objects.size,1);assert.ok(app.state.objects.has('source'));
-  app.redo();await app.state.pending;assert.equal(app.state.objects.get(copy.id).text,'');
+  app.redo();await app.state.pending;assert.equal(app.state.objects.get(copy.id).text,'Original');
 });
 
 test('Alt click and canceled Alt drag do not create a note or save a change',async()=>{
@@ -172,7 +172,7 @@ test('Frame é selecionado pelo interior, pode ser movido e os objetos internos 
   app.state.tool='line';app.vp.onpointerdown(pointer(app,800,650));app.vp.onpointermove(pointer(app,900,750));app.vp.onpointerup(pointer(app,900,750));await app.state.pending;assert.equal([...app.state.objects.values()].filter(o=>o.type==='line'&&o.free).length,1);
 });
 test('Alt arraste duplica formas, frames, textos, imagens, desenhos, linhas e roadmap preservando o conteúdo',async()=>{
-  const fixtures=[...shapes.SHAPE_TYPES,'frame','text','image','pen','roadmap','line'];
+  const fixtures=['sticky',...shapes.SHAPE_TYPES,'frame','text','image','pen','roadmap','line'];
   for(const type of fixtures){
     const app=await ui(),source={...sticky(),type,text:'Conteúdo',textStyle:{fontFamily:'Poppins',fontSize:21,color:'#045077'},...(type==='frame'?{frameStyle:{...properties.DEFAULT_FRAME_STYLE,opacity:45}}:{}),...(shapes.SHAPE_TYPES.includes(type)?{shapeStyle:{...shapes.DEFAULT_SHAPE_STYLE,opacity:65}}:{}),...(type==='image'?{src:'data:image/png;base64,test'}:{}),...(['line','pen'].includes(type)?{points:[[0,0],[1,1]],...(type==='line'?{free:true,lineStyle:{start:'none',end:'arrow',pattern:'dashed',width:3}}:{})}:{}),...(type==='roadmap'?{roadmap:roadmap.newRoadmap('source',new Date('2026-11-04T12:00:00Z')).roadmap}:{})};
     app.state.objects.set('source',source);app.vp.onpointerdown(pointer(app,320,280,{alt:true}));app.vp.onpointermove(pointer(app,560,400,{alt:true}));app.vp.onpointerup(pointer(app,560,400,{alt:true}));await app.state.pending;
@@ -240,9 +240,9 @@ test('Grupo com nota e seta livre mantém espaçamento e direção de 30 graus',
   app.undo();await app.state.pending;assert.equal(app.state.objects.get('source').x,100);assert.equal(app.state.objects.get('line').x,400);
 });
 
-test('Alt com Shift cria cópia vazia alinhada verticalmente e Escape cancela',async()=>{
+test('Alt com Shift clona o conteúdo alinhado verticalmente e Escape cancela',async()=>{
   const app=await ui();app.state.objects.set('source',sticky());app.vp.onpointerdown(pointer(app,320,280,{alt:true,shift:true}));app.vp.onpointermove(pointer(app,340,500,{alt:true,shift:true}));app.vp.onpointerup(pointer(app,340,500,{alt:true,shift:true}));await app.state.pending;
-  const copy=[...app.state.objects.values()].find(o=>o.id!=='source');assert.equal(copy.x,100);assert.equal(copy.y,210);assert.equal(copy.text,'');assert.equal(copy.color,'#c9e8ff');assert.equal(app.state.objects.get('source').y,100);
+  const copy=[...app.state.objects.values()].find(o=>o.id!=='source');assert.equal(copy.x,100);assert.equal(copy.y,210);assert.equal(copy.text,'Original');assert.equal(copy.color,'#c9e8ff');assert.equal(app.state.objects.get('source').y,100);
   app.undo();await app.state.pending;app.vp.onpointerdown(pointer(app,320,280,{shift:true}));app.vp.onpointermove(pointer(app,560,400,{shift:true}));app.finishDrag(true);assert.equal(app.state.objects.get('source').x,100);assert.equal(app.node('#dragGuide').innerHTML,'');
 });
 
